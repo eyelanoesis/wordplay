@@ -2,6 +2,8 @@
 // script, planetary glyphs, frontier ink. Moved verbatim from the legacy
 // codex.html.
 import { M } from "./model";
+import { V } from "./view";
+import { drawOrrery } from "./orrery";
 import { REL_META } from "./relMeta";
 import { S } from "./settings";
 
@@ -64,6 +66,13 @@ function wobbleCircle(cx: number, cy: number, r: number, seed: number): void {
 function draw(nowMs: number): void {
   const t = nowMs / 1000;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  // The orrery is the same web in the round — it draws the whole frame itself.
+  if (V.page === "orrery") {
+    drawOrrery(ctx, W, H, nowMs, true);
+    requestAnimationFrame(draw);
+    return;
+  }
 
   // camera glide toward fresh ink
   if (M.camTarget && Date.now() - M.lastInteraction > 8000) {

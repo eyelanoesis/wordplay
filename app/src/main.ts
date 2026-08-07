@@ -7,16 +7,20 @@ import { initHud } from "./codex/hud";
 import { bindInput } from "./codex/input";
 import { startRendering } from "./codex/render";
 import { M, record, restore, startEvolutionLoop, updateCount } from "./codex/model";
+import { loadPage, setPage, togglePage, V } from "./codex/view";
 
 async function boot(): Promise<void> {
   const data = await loadData();
   initEngines(data);
   loadSettings();
+  loadPage();
   initHud();
   bindInput();
   const restored = restore();
   if (restored > 0) record(`the codex remembers: ${restored} inscriptions restored.`);
   updateCount();
+  setPage(V.page); // reflect the saved page in the body class + button
+  document.getElementById("orrery")?.addEventListener("click", togglePage);
   startRendering();
   startEvolutionLoop();
   document.getElementById("boot")!.classList.add("gone");

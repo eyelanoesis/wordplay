@@ -7,6 +7,13 @@ import { REL_META } from "./relMeta";
 import { S } from "./settings";
 import { consonance, intervalFor, IV_NAME } from "./sound";
 import { pronOf } from "./engineAdapter";
+import { V } from "./view";
+import {
+  orreryPointerDown,
+  orreryPointerMove,
+  orreryPointerUp,
+  orreryWheel,
+} from "./orrery";
 
 const tip = (): HTMLElement => document.getElementById("tip")!;
 const pointers = new Map<number, { x: number; y: number }>(); // active pointers, for pinch detection
@@ -83,6 +90,11 @@ export function bindInput(): void {
   const canvas = document.getElementById("page")!;
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (V.page === "orrery") {
+      canvas.setPointerCapture(e.pointerId);
+      orreryPointerDown(e);
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -99,6 +111,10 @@ export function bindInput(): void {
   });
 
   canvas.addEventListener("pointermove", (e) => {
+    if (V.page === "orrery") {
+      orreryPointerMove(e, W, H);
+      return;
+    }
     if (!pointers.has(e.pointerId)) {
       // hover (mouse only)
       if (e.pointerType === "mouse") {
@@ -141,6 +157,10 @@ export function bindInput(): void {
   });
 
   function endPointer(e: PointerEvent): void {
+    if (V.page === "orrery") {
+      orreryPointerUp(e, W, H);
+      return;
+    }
     const had = pointers.has(e.pointerId);
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchDist = 0;
@@ -182,6 +202,11 @@ export function bindInput(): void {
   canvas.addEventListener(
     "wheel",
     (e) => {
+      if (V.page === "orrery") {
+        e.preventDefault();
+        orreryWheel(e);
+        return;
+      }
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.08 : 0.926;
       zoomAbout(e.clientX, e.clientY, factor);
