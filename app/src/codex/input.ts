@@ -13,6 +13,7 @@ import {
   orreryPointerMove,
   orreryPointerUp,
   orreryWheel,
+  orreryReset,
 } from "./orrery";
 
 const tip = (): HTMLElement => document.getElementById("tip")!;
@@ -197,6 +198,12 @@ export function bindInput(): void {
   }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
+
+  // In the orrery, double-click reframes the sphere (the 3D-app convention) —
+  // the way back when you've orbited or dollied out of view.
+  canvas.addEventListener("dblclick", () => {
+    if (V.page === "orrery") orreryReset();
+  });
 
   // Desktop: wheel / trackpad pinch also zooms.
   canvas.addEventListener(
