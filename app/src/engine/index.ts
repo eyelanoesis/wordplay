@@ -21,5 +21,11 @@ export {
   type AssociationsProvider,
   type ConnectionWebDeps,
 } from "./connections";
-export { PathFinder, type PathStep, type PathFinderDeps } from "./pathFinder";
+export {
+  PathFinder,
+  type PathStep,
+  type PathFinderDeps,
+  CLASSIC_PATH_RELATIONS,
+  ALL_PATH_RELATIONS,
+} from "./pathFinder";
 export { AssociationIndex } from "./associations";

@@ -5,7 +5,7 @@ import type { Relation } from "../engine";
 import { RELS, REL_META } from "./relMeta";
 import { S, saveSettings, CADENCES, COMPLEXITIES, type DictName } from "./settings";
 import { M, clearAll, seedWord, expand, inscribe, record, setStatus, saveSoon, type Found } from "./model";
-import { findPath, DICT_LABELS } from "./engineAdapter";
+import { findPath, findDeepPath, DICT_LABELS } from "./engineAdapter";
 import { harmonize, speak } from "./sound";
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -24,6 +24,10 @@ function pathDetail(rel: Relation, a: string, b: string): string {
   }
 }
 
+/** When true, "the way" travels all nine dimensions (the Ninefold Way),
+ * including leaps by meaning; otherwise the classic six-dimension road. */
+let deepWay = false;
+
 function go(): void {
   const a = ($("word") as HTMLInputElement).value.trim().toLowerCase();
   const b = ($("toword") as HTMLInputElement).value.trim().toLowerCase();
@@ -33,9 +37,9 @@ function go(): void {
     expand(a, false);
     return;
   }
-  setStatus(`divining a way from ${a} to ${b}…`);
+  setStatus(`divining ${deepWay ? "the Ninefold Way" : "a way"} from ${a} to ${b}…`);
   setTimeout(() => {
-    const steps = findPath(a, b);
+    const steps = deepWay ? findDeepPath(a, b) : findPath(a, b);
     if (!steps || steps.length < 2) {
       setStatus(steps ? "one and the same word" : "the way is hidden — no path within reach");
       return;
@@ -185,6 +189,12 @@ export function initHud(): void {
     if ((e as KeyboardEvent).key === "Enter") go();
   });
   $("clear").addEventListener("click", clearAll);
+
+  const deep = $("deepway");
+  deep.addEventListener("click", () => {
+    deepWay = !deepWay;
+    deep.classList.toggle("on", deepWay);
+  });
 
   const spread = $("spread");
   spread.classList.toggle("on", S.autoSpread);

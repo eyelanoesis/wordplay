@@ -10,6 +10,7 @@ import {
   WordLadder,
   ConnectionWeb,
   PathFinder,
+  ALL_PATH_RELATIONS,
   AssociationIndex,
   type ConnectionNode,
   type PathStep,
@@ -52,7 +53,9 @@ function enginesFor(name: DictName): DictEngines {
   e = {
     wordList,
     web: new ConnectionWeb({ cryptic, ladder, phonetics, fusion, words: wordList, associations }),
-    pathFinder: new PathFinder({ cryptic, ladder, phonetics, fusion }),
+    // The Ninefold Way: the path can now cross all nine dimensions, not six —
+    // reversal (words) and association (semantic neighbors) join the search.
+    pathFinder: new PathFinder({ cryptic, ladder, phonetics, fusion, words: wordList, associations }),
   };
   built.set(name, e);
   return e;
@@ -71,7 +74,14 @@ export function connections(
 }
 
 export function findPath(a: string, b: string): PathStep[] | null {
-  return enginesFor(S.dict).pathFinder.path(a, b); // maxVisited 60000, as always
+  return enginesFor(S.dict).pathFinder.path(a, b); // the classic six-dimension road
+}
+
+/** The Ninefold Way: the road may cross all nine dimensions — including a
+ * leap by *meaning* (association) — the fullest proof that everything is
+ * connected. Slower and stranger than the classic road; opt-in. */
+export function findDeepPath(a: string, b: string): PathStep[] | null {
+  return enginesFor(S.dict).pathFinder.path(a, b, 60_000, ALL_PATH_RELATIONS);
 }
 
 /** First pronunciation (stress-stripped phones) for tooltips and consonance. */

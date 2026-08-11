@@ -100,12 +100,29 @@ the oldest unopened words fade and are reaped, it remembers across launches,
 and it can speak. Hard-won lesson: when a visual feels wrong, **change the
 object, not the skin.**
 
+## The path-finder: two roads (since app v0.3.0 — the Ninefold Way)
+
+`PathFinder.path(a, b, maxVisited?, relations?)` takes an optional relation
+set. Default `CLASSIC_PATH_RELATIONS` (six: homophone, anagram, oneLetter,
+hidden, rhyme, fusion) — the road that yields the canonical
+`fire → firm → term → water`, unchanged. `ALL_PATH_RELATIONS` (all nine) opens
+the **Ninefold Way**, adding audible (♃), reversal (♆), and — most powerfully —
+association (♅): a road that may leap by *meaning* (king → queen). `engineAdapter`
+exposes both as `findPath` / `findDeepPath`; the HUD's `⁘ deep` toggle picks the
+road. Notes: reversal shares all of a word's letters, so anagram (enumerated
+first) usually claims the same word; association fan-out is degree-capped
+(`ASSOCIATION_CAP = 12`) so the deep BFS stays inside the maxVisited budget.
+
 ## Roadmap / open threads
 
 - Rebuild the remaining tools on the web stack, one at a time: Anagrams, Rack
   Solver, Crossword, Word Ladder, Cryptic, Rhymes & Sounds, Fusions, Minimal
   Pairs (their engines are already ported and tested), and the crossword +
   orrery pages of the Web tool.
+- Surface the four never-shown engines (Anagram, Rack, Pattern/Crossword,
+  MinimalPairs) — fully built and tested, zero web UI (see the survey).
+- `Conjunctions` and `Ley Lines` (survey candidates 2 & 3): multi-dimension
+  alignments, and words that live in more than one loaded dictionary.
 - Single-file association embed decision (see Data pipeline).
 - Later: Tauri wrapper (desktop, App-Store-shippable), Capacitor or PWA
   (mobile).

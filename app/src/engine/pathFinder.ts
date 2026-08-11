@@ -3,7 +3,23 @@ import { CrypticHelper } from "./cryptic";
 import { WordLadder } from "./wordLadder";
 import { PhoneticDictionary } from "./phonetics";
 import { FusionFinder } from "./fusion";
-import type { Relation } from "./connections";
+import { WordList } from "./wordList";
+import { ALL_RELATIONS, type Relation, type AssociationsProvider } from "./connections";
+
+/** The six dimensions the path has always crossed — the classic road that
+ * yields the canonical `fire → firm → term → water`. The default. */
+export const CLASSIC_PATH_RELATIONS: ReadonlySet<Relation> = new Set<Relation>([
+  "homophone",
+  "anagram",
+  "oneLetter",
+  "hidden",
+  "rhyme",
+  "fusion",
+]);
+
+/** All nine dimensions — the Ninefold Way. Adds audible (♃), reversal (♆),
+ * and, most powerfully, association (♅): a road that may leap by *meaning*. */
+export const ALL_PATH_RELATIONS: ReadonlySet<Relation> = new Set(ALL_RELATIONS);
 
 export interface PathStep {
   word: string;
@@ -17,12 +33,22 @@ export interface PathFinderDeps {
   ladder: WordLadder;
   phonetics?: PhoneticDictionary;
   fusion?: FusionFinder;
+  /** needed for the reversal dimension (is the word backwards a word?) */
+  words?: WordList;
+  /** semantic neighbors, for the association dimension */
+  associations?: AssociationsProvider;
 }
+
+/** Association fan-out is dense and bidirectional; cap it per node so the
+ * BFS frontier can't balloon past the maxVisited budget. */
+const ASSOCIATION_CAP = 12;
 
 /**
  * Six-degrees mode: the shortest chain between any two words, where each hop
- * may cross a *different* dimension — a rhyme, then an anagram, then a
- * homophone… Proof, one path at a time, that everything is connected.
+ * may cross a *different* dimension. The road may travel all nine dimensions —
+ * anagram, one-letter, homophone, rhyme, fusion, hidden, audible, reversal,
+ * association — so it delivers on the codex's full promise: proof, one path at
+ * a time, that everything is connected.
  */
 export class PathFinder {
   private readonly deps: PathFinderDeps;
@@ -38,7 +64,12 @@ export class PathFinder {
    * scan), so only the two endpoints get them. Returns null if no path
    * exists within `maxVisited` explored words.
    */
-  path(start: string, goal: string, maxVisited = 60_000): PathStep[] | null {
+  path(
+    start: string,
+    goal: string,
+    maxVisited = 60_000,
+    relations: ReadonlySet<Relation> = CLASSIC_PATH_RELATIONS,
+  ): PathStep[] | null {
     const s = start.toLowerCase(),
       t = goal.toLowerCase();
     if (s.length === 0 || t.length === 0) return null;
@@ -59,7 +90,7 @@ export class PathFinder {
       const forward = frontierF.length <= frontierB.length;
       const nextFrontier: string[] = [];
       for (const u of forward ? frontierF : frontierB) {
-        for (const [v, relation] of this.neighbors(u, u === s || u === t)) {
+        for (const [v, relation] of this.neighbors(u, u === s || u === t, relations)) {
           if (forward) {
             if (visitedF.has(v)) continue;
             visitedF.add(v);
@@ -85,24 +116,53 @@ export class PathFinder {
    * the same word in one layer, the more distinctive one claims the hop
    * (rhyme last — its fan-out is huge and bland).
    */
-  private neighbors(u: string, isEndpoint: boolean): Array<[string, Relation]> {
-    const { cryptic, ladder, phonetics, fusion } = this.deps;
+  private neighbors(
+    u: string,
+    isEndpoint: boolean,
+    relations: ReadonlySet<Relation>,
+  ): Array<[string, Relation]> {
+    const { cryptic, ladder, phonetics, fusion, words, associations } = this.deps;
     const out: Array<[string, Relation]> = [];
-    if (phonetics) {
+    const on = (r: Relation): boolean => relations.has(r);
+
+    if (phonetics && on("homophone")) {
       for (const w of phonetics.homophones(u)) out.push([w, "homophone"]);
     }
-    for (const w of cryptic.anagramWords(u)) if (w !== u) out.push([w, "anagram"]);
-    for (const w of ladder.changeOneLetter(u)) out.push([w, "oneLetter"]);
-    for (const w of ladder.dropOneLetter(u)) out.push([w, "oneLetter"]);
-    for (const w of ladder.addOneLetter(u)) out.push([w, "oneLetter"]);
-    for (const h of cryptic.hiddenWords(u, 3)) if (h.word !== u) out.push([h.word, "hidden"]);
-    if (isEndpoint && fusion) {
+    if (on("anagram")) {
+      for (const w of cryptic.anagramWords(u)) if (w !== u) out.push([w, "anagram"]);
+    }
+    if (on("oneLetter")) {
+      for (const w of ladder.changeOneLetter(u)) out.push([w, "oneLetter"]);
+      for (const w of ladder.dropOneLetter(u)) out.push([w, "oneLetter"]);
+      for (const w of ladder.addOneLetter(u)) out.push([w, "oneLetter"]);
+    }
+    // Reversal: the word read backwards, if the dictionary knows it (at most
+    // one). Note it shares all of u's letters, so when anagram is also enabled
+    // that dimension — enumerated first — will usually claim the same word.
+    if (words && on("reversal")) {
+      const rev = [...u].reverse().join("");
+      if (rev !== u && words.contains(rev)) out.push([rev, "reversal"]);
+    }
+    if (on("hidden")) {
+      for (const h of cryptic.hiddenWords(u, 3)) if (h.word !== u) out.push([h.word, "hidden"]);
+    }
+    // Audible: words heard inside u's own pronunciation — a bounded per-word scan.
+    if (fusion && on("audible")) {
+      for (const w of fusion.audibleWords(u)) if (w !== u) out.push([w, "audible"]);
+    }
+    // Fusion is a full-dictionary scan — only the two endpoints pay for it.
+    if (isEndpoint && fusion && on("fusion")) {
       for (const f of fusion.fusions(u, ["before", "after"], 2, 15)) {
         out.push([f.partner, "fusion"]);
       }
     }
-    if (phonetics) {
+    // Rhyme and association have the widest, blandest fan-out — last, so a more
+    // distinctive relation claims a word first when several reach it.
+    if (phonetics && on("rhyme")) {
       for (const w of phonetics.rhymes(u)) out.push([w, "rhyme"]);
+    }
+    if (associations && on("association")) {
+      for (const w of associations(u, ASSOCIATION_CAP)) if (w !== u) out.push([w, "association"]);
     }
     return out;
   }

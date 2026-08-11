@@ -3,6 +3,7 @@
 // codex.html.
 import { M } from "./model";
 import { V } from "./view";
+import { VERSION } from "./version";
 import { drawOrrery } from "./orrery";
 import { REL_META } from "./relMeta";
 import { S } from "./settings";
@@ -233,6 +234,20 @@ function draw(nowMs: number): void {
       }
     }
   }
+
+  // A mirror-written mark in the low margin — the codex's own count of
+  // turnings, in its hand (ochre), legible only if you hold it to a glass.
+  ctx.save();
+  ctx.translate(16, H - 14);
+  ctx.scale(-1, 1);
+  ctx.rotate(-0.03);
+  ctx.fillStyle = "rgba(158,46,26,0.34)";
+  ctx.font = "italic 11px Georgia";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(`the codex · ${VERSION}`, 0, 0);
+  ctx.restore();
+
   requestAnimationFrame(draw);
 }
 
