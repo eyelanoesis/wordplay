@@ -25,7 +25,7 @@ mobile (Capacitor) wrappers come later — nothing blocks them.
 ```sh
 cd app
 npm install
-npm test            # tsc --noEmit + vitest: 43 tests (the 40 Swift-suite ports + 3 full-data)
+npm test            # tsc --noEmit + vitest: 55 tests (Swift-suite ports, full-data, and TS-only engine tests)
 npm run dev         # Vite dev server → the codex at localhost:5173
 npm run build       # hosted build → app/dist/
 npm run build:single  # ONE offline HTML file → app/dist-single/index.html (~3.6MB)
@@ -37,7 +37,8 @@ npm run build:single  # ONE offline HTML file → app/dist-single/index.html (~3
   twin in `Sources/AnagramEngine/` (letterCount, wordList, anagramEngine,
   scrabble, rackSolver, patternMatcher, wordLadder, phonetics, fusion,
   cryptic, minimalPairs, connections, pathFinder) plus `associations.ts`
-  (parses the assoc dumps). No I/O, no DOM — callers hand in text.
+  (parses the assoc dumps) and `phonotactics.ts` (pronounceability scores for
+  Fusions), which are TS-only. No I/O, no DOM — callers hand in text.
 - **`app/src/codex/`** — the codex UI, modularized from the legacy
   codex.html with behavior preserved: `dataSource` (fetch in dev, `?raw` in
   the single-file build), `relMeta` (glyphs/colors/explanations), `settings`
@@ -113,6 +114,17 @@ road. Notes: reversal shares all of a word's letters, so anagram (enumerated
 first) usually claims the same word; association fan-out is degree-capped
 (`ASSOCIATION_CAP = 12`) so the deep BFS stays inside the maxVisited budget.
 
+## Fusion pronounceability
+
+Every `Fusion` carries `pronounceability: { score, legal }`, shown in the codex
+and orrery as `sayable 88/100`. `phonotactics.ts` compares each consonant run
+with the edges of real words in the lexicon: longer and rarer runs cost more, a
+run between vowels is charged at its easiest syllable split (ek·splain), and a
+run with no legal split caps the score at 20. Fusions splice two real words
+that share 2+ sounds, so almost all are legal; the graded cost is what tells
+them apart. The weights are hand-set guesses, not fitted to listener data.
+The score does not affect which fusions appear or their order.
+
 ## Roadmap / open threads
 
 - Rebuild the remaining tools on the web stack, one at a time: Anagrams, Rack
@@ -126,5 +138,4 @@ first) usually claims the same word; association fan-out is degree-capped
 - Single-file association embed decision (see Data pipeline).
 - Later: Tauri wrapper (desktop, App-Store-shippable), Capacitor or PWA
   (mobile).
-- From the old wishlist: phonotactic legality scoring for Fusions,
-  feature-weighted fuzzy fusions, haiku/limerick helper, spoonerisms.
+- From the old wishlist: feature-weighted fuzzy fusions, haiku/limerick helper, spoonerisms.

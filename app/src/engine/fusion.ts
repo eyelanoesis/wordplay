@@ -1,5 +1,6 @@
 // Ported from Sources/AnagramEngine/Fusion.swift
 import { PhoneticDictionary, stripStress } from "./phonetics";
+import { Phonotactics, type Pronounceability } from "./phonotactics";
 import { WordList } from "./wordList";
 
 /** Where the partner word sits relative to the seed. */
@@ -19,6 +20,8 @@ export interface Fusion {
   spelling: string;
   /** other words audible in the stream */
   bonusWords: string[];
+  /** how easily the fused stream can be said (TS-only, no Swift twin) */
+  pronounceability: Pronounceability;
 }
 
 interface Entry {
@@ -48,6 +51,8 @@ export class FusionFinder {
   private readonly phonetics: PhoneticDictionary;
   private readonly allowed: Set<string>;
   private readonly entries: Entry[];
+  /** built from the whole lexicon on the first fusion search */
+  private phonotactics?: Phonotactics;
 
   constructor(phonetics: PhoneticDictionary, wordList: WordList) {
     this.phonetics = phonetics;
@@ -64,8 +69,8 @@ export class FusionFinder {
   /**
    * All fusions of `seed` with dictionary words, longest sound-overlap first.
    * `minOverlap` is in phonemes; both words must contribute at least one
-   * phoneme beyond the shared stretch. Bonus words are computed for the
-   * returned (capped) results only.
+   * phoneme beyond the shared stretch. Bonus words and pronounceability are
+   * computed for the returned (capped) results only; neither affects the order.
    */
   fusions(
     seed: string,
@@ -78,7 +83,7 @@ export class FusionFinder {
     if (!seedPron) return [];
     const seedPhones = seedPron.map(stripStress);
 
-    const results: Fusion[] = [];
+    const results: Omit<Fusion, "pronounceability">[] = [];
     for (const entry of this.entries) {
       if (entry.word === s) continue;
       for (const position of positions) {
@@ -114,11 +119,12 @@ export class FusionFinder {
       }
       return a.partner < b.partner ? -1 : 1;
     });
-    const capped = results.slice(0, cap);
-    for (const f of capped) {
-      f.bonusWords = this.bonusWords(f.fusedPhones, new Set([f.seed, f.partner]));
-    }
-    return capped;
+    const phonotactics = (this.phonotactics ??= new Phonotactics(this.phonetics));
+    return results.slice(0, cap).map((f) => ({
+      ...f,
+      bonusWords: this.bonusWords(f.fusedPhones, new Set([f.seed, f.partner])),
+      pronounceability: phonotactics.rate(f.fusedPhones),
+    }));
   }
 
   /**

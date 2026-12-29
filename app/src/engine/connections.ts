@@ -116,7 +116,7 @@ export class ConnectionWeb {
         const details = new Map<string, string>();
         for (const f of fusions) {
           if (!details.has(f.partner)) {
-            details.set(f.partner, `${f.partner} ⋈ ${w} → “${f.spelling}”`);
+            details.set(f.partner, `${f.partner} ⋈ ${w} → “${f.spelling}” · sayable ${f.pronounceability.score}/100`);
           }
         }
         add(

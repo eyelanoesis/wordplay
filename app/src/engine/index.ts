@@ -11,6 +11,7 @@ export { PatternMatcher } from "./patternMatcher";
 export { WordLadder } from "./wordLadder";
 export { PhoneticDictionary, stripStress } from "./phonetics";
 export { FusionFinder, type Fusion, type FusionPosition } from "./fusion";
+export { Phonotactics, type Pronounceability } from "./phonotactics";
 export { CrypticHelper, type HiddenWord } from "./cryptic";
 export { MinimalPairFinder, type MinimalPairNeighbor, describeContrast } from "./minimalPairs";
 export {
