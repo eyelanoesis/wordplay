@@ -13,11 +13,12 @@
   <input type="text" id="word" placeholder="a word…" autofocus>
   <span style="color:var(--ink-soft)">→</span>
   <input type="text" id="toword" placeholder="…the way to (optional)">
-  <button class="ghost" id="deepway" title="the Ninefold Way — let the road leap by meaning (all nine dimensions), not only form">⁘ deep</button>
+  <button class="ghost codex-only" id="deepway" title="the Ninefold Way — let the road leap by meaning (all nine dimensions), not only form">⁘ deep</button>
   <button id="go">Inscribe</button>
-  <span id="count"></span>
+  <span id="count" class="codex-only"></span><span id="cwcount" class="crossword-only"></span>
   <button class="ghost" id="clear">Clear</button>
   <button class="ghost" id="orrery" title="the orrery — the codex in the round">◍ orrery</button>
+  <button class="ghost" id="crossword" title="the crossword — a web that writes itself across an endless grid">▦ crossword</button>
   <select id="dict" title="the active dictionary — anagram, one-letter, hidden, and reversal connections all read from it"></select>
   <div class="popwrap">
     <button class="ghost" id="dimsBtn" title="which connections may be drawn, how many, and the glyphs">☰ dims</button>
@@ -29,13 +30,15 @@
   </div>
   <button class="ghost" id="spread" title="the codex writes itself (off by default)">✦ self-writing</button>
   <button class="ghost" id="chimes" title="each dimension has a note (off by default)">♪ chimes</button>
-  <button class="ghost" id="voice" title="the codex speaks (off by default)">❝ voice</button>
+  <button class="ghost codex-only" id="voice" title="the codex speaks (off by default)">❝ voice</button>
   <button class="ghost" id="save" title="export the page">⤓ png</button>
   <button class="ghost" id="logtoggle" title="show the codex log">☰ log</button>
-  <span id="status"></span>
+  <span id="status" class="codex-only"></span>
+  <span id="cwstatus" class="crossword-only"></span>
 </div>
 
-<div id="codexlog"><h2>the codex</h2><div id="loglines">the page is blank, and waiting.</div></div>
+<div id="codexlog" class="logpanel codex-only"><h2>the codex</h2><div id="loglines">the page is blank, and waiting.</div></div>
+<div id="weavelog" class="logpanel crossword-only"><h2>weave.log</h2><div id="weavelines"></div></div>
 <div id="legend"></div>
 <div id="tip"></div>
 <div id="boot">the codex is being bound…</div>

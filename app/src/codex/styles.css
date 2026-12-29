@@ -27,19 +27,20 @@ button {
 }
 button.ghost { background: transparent; color: var(--ink); border-color: var(--ink-soft); }
 button.ghost.on { background: rgba(98,24,16,.12); border-color: #621810; color: #621810; }
+button:disabled { opacity: .5; cursor: default; }
 button:hover { filter: brightness(1.12); }
-#status { font-style: italic; font-size: .82rem; color: var(--ink-soft); width: 100%; }
-#count { font-size: .82rem; color: var(--ink-soft); }
-#codexlog {
+#status, #cwstatus { font-style: italic; font-size: .82rem; color: var(--ink-soft); width: 100%; }
+#count, #cwcount { font-size: .82rem; color: var(--ink-soft); }
+.logpanel {
   position: fixed; top: 76px; right: 12px; width: 250px; max-height: 60vh;
   overflow-y: auto; background: rgba(233,221,194,.95);
   border: 1px solid rgba(82,56,31,.3); border-radius: 12px;
   padding: 12px; z-index: 5; font-size: .78rem; line-height: 1.45;
   -webkit-overflow-scrolling: touch;
 }
-#codexlog h2 { font-size: .95rem; font-style: italic; margin-bottom: 6px;
+.logpanel h2 { font-size: .95rem; font-style: italic; margin-bottom: 6px;
   border-bottom: 1px solid rgba(82,56,31,.35); padding-bottom: 5px; }
-#codexlog .v { color: #7a2a12; }
+.logpanel .v { color: #7a2a12; }
 #legend {
   position: fixed; bottom: 12px; left: 12px; right: 12px;
   display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
@@ -95,13 +96,13 @@ select#dict {
   }
   .hud input[type=text] { width: 42%; flex: 1 1 42%; min-width: 120px; }
   .hud button { padding: 8px 12px; }        /* bigger tap targets */
-  #count { width: 100%; order: 99; }
-  #status { font-size: .78rem; }
-  #codexlog {
+  #count, #cwcount { width: 100%; order: 99; }
+  #status, #cwstatus { font-size: .78rem; }
+  .logpanel {
     top: auto; bottom: 62px; left: 8px; right: 8px; width: auto;
     max-height: 34vh; transform: translateY(0); transition: transform .25s ease;
   }
-  #codexlog.hidden { transform: translateY(130%); }
+  .logpanel.hidden { transform: translateY(calc(100% + 70px)); }
   #legend {
     justify-content: center; gap: 8px 12px; padding: 7px 12px 9px;
     font-size: .68rem; bottom: 8px;
@@ -145,3 +146,24 @@ select#dict {
   transition: opacity .4s ease;
 }
 #boot.gone { opacity: 0; pointer-events: none; }
+
+/* ── the crossword page ───────────────────────────────────────────────── */
+/* The codex and orrery share one web, one log, one status; the crossword has
+   its own of each, and its own plainer dress: ink on white squared paper. */
+body.in-crossword .codex-only,
+body:not(.in-crossword) .crossword-only { display: none; }
+body.in-crossword {
+  --ink: #211f1c; --ink-soft: rgba(33,31,28,.6);
+  font-family: ui-monospace, Menlo, Consolas, monospace; background: #f6f4ed;
+}
+body.in-crossword :is(.hud, #legend, .logpanel, .popover, #fold) {
+  background: rgba(246,244,237,.94); border-color: rgba(33,31,28,.2);
+}
+body.in-crossword button { font-variant: normal; letter-spacing: 0; font-size: .82rem; }
+body.in-crossword .legendItem { font-size: .7rem; }
+body.in-crossword #go { color: #f6f4ed; }
+body.in-crossword :is(#status, #cwstatus, .logpanel h2, #legend .hint) { font-style: normal; }
+body.in-crossword .logpanel .v { color: #cc3333; }
+/* here the log can be put away on any screen, as on the Mac */
+body.in-crossword #logtoggle { display: inline-block; }
+@media (min-width: 721px) { body.in-crossword .logpanel.hidden { display: none; } }

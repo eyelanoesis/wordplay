@@ -17,7 +17,7 @@ type Vec3 = [number, number, number];
 
 const INK = "82,56,31";
 const OCHRE = "158,46,26";
-const FRONTIER = "62,110,94"; // verdigris — the unopened edge
+const FRONTIER = "33,107,97"; // verdigris — the unopened edge
 
 export const O = {
   yaw: 0.6,
@@ -29,8 +29,8 @@ export const O = {
   /** eased orbit pivot — the sphere turns around the active word */
   anchor: [0, 0, 0] as Vec3,
   positions: new Map<string, Vec3>(),
-  /** words.length + a token of the last seed, to know when to relayout */
-  builtFor: -1,
+  /** the inscriptions last laid out, to know when to relayout */
+  builtFor: "",
 };
 
 // ── layout ────────────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ function hashStr(s: string): number {
 }
 
 export function rebuildPositions(): void {
-  const token = M.words.length * 31 + hashStr(M.words[0]?.id ?? "");
+  const token = M.words.map((w) => w.id).join(" ");
   if (O.builtFor === token) return;
   O.builtFor = token;
   const out = new Map<string, Vec3>();
@@ -136,9 +136,11 @@ export function drawOrrery(
   ctx: CanvasRenderingContext2D,
   W: number,
   H: number,
-  nowMs: number,
   ready: boolean,
 ): void {
+  // Words are born on the wall clock, not on the animation-frame clock (which
+  // counts from page load) — mixing them drives every word's alpha below zero.
+  const nowMs = Date.now();
   rebuildPositions();
 
   // The orbit pivot glides to the active word — the anchor of the view.
