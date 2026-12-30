@@ -5,6 +5,7 @@ import { M } from "./model";
 import { V } from "./view";
 import { VERSION } from "./version";
 import { drawOrrery } from "./orrery";
+import { drawCrossword } from "./crossword";
 import { REL_META } from "./relMeta";
 import { S } from "./settings";
 
@@ -70,7 +71,12 @@ function draw(nowMs: number): void {
 
   // The orrery is the same web in the round — it draws the whole frame itself.
   if (V.page === "orrery") {
-    drawOrrery(ctx, W, H, nowMs, true);
+    drawOrrery(ctx, W, H, true);
+    requestAnimationFrame(draw);
+    return;
+  }
+  if (V.page === "crossword") {
+    drawCrossword(ctx, W, H);
     requestAnimationFrame(draw);
     return;
   }

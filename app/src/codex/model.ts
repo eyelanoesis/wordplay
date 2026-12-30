@@ -5,6 +5,7 @@
 import type { Relation } from "../engine";
 import { connections } from "./engineAdapter";
 import { S, saveSettings } from "./settings";
+import { V } from "./view";
 import { chime, infection, soundNeighborhood, speak, tone } from "./sound";
 
 export interface CodexWord {
@@ -224,6 +225,7 @@ function reap(): void {
 /** The evolution loop: the codex writes itself onward, forgets to continue. */
 export function startEvolutionLoop(): void {
   setInterval(() => {
+    if (V.page === "crossword") return; // the other web is writing now
     reap();
     if (S.autoSpread && M.words.length > 88) {
       const victim = beginDecay();

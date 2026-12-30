@@ -25,7 +25,7 @@ mobile (Capacitor) wrappers come later — nothing blocks them.
 ```sh
 cd app
 npm install
-npm test            # tsc --noEmit + vitest: 43 tests (the 40 Swift-suite ports + 3 full-data)
+npm test            # tsc --noEmit + vitest: 55 tests (engine ports, full-data, crossword grid, orrery)
 npm run dev         # Vite dev server → the codex at localhost:5173
 npm run build       # hosted build → app/dist/
 npm run build:single  # ONE offline HTML file → app/dist-single/index.html (~3.6MB)
@@ -43,7 +43,9 @@ npm run build:single  # ONE offline HTML file → app/dist-single/index.html (~3
   the single-file build), `relMeta` (glyphs/colors/explanations), `settings`
   + `model` (localStorage keys `wordplay-codex-settings` / `wordplay-codex`,
   shapes unchanged), `engineAdapter` (lazy per-dictionary ConnectionWeb +
-  PathFinder), `sound`, `render`, `input`, `hud`, `styles.css`.
+  PathFinder), `sound`, `render`, `input`, `hud`, `styles.css`; `view` (which
+  page shows), `orrery` (the codex's web in 3D), and `crosswordModel` (pure
+  grid rules) + `crossword` (the self-writing crossword page, with its own web).
 - **`app/tests/`** — 7 vitest files mirroring `Tests/AnagramEngineTests/`
   (all 40 test names preserved; fixtures copied verbatim) + `realData.test.ts`
   (full ENABLE + lexicon; pins the canonical `fire → firm → term → water`).
@@ -116,9 +118,9 @@ first) usually claims the same word; association fan-out is degree-capped
 ## Roadmap / open threads
 
 - Rebuild the remaining tools on the web stack, one at a time: Anagrams, Rack
-  Solver, Crossword, Word Ladder, Cryptic, Rhymes & Sounds, Fusions, Minimal
-  Pairs (their engines are already ported and tested), and the crossword +
-  orrery pages of the Web tool.
+  Solver, Crossword (pattern search), Word Ladder, Cryptic, Rhymes & Sounds, Fusions, Minimal
+  Pairs (their engines are already ported and tested). The Web tool's three
+  pages — codex, orrery, crossword — are all on the web.
 - Surface the four never-shown engines (Anagram, Rack, Pattern/Crossword,
   MinimalPairs) — fully built and tested, zero web UI (see the survey).
 - `Conjunctions` and `Ley Lines` (survey candidates 2 & 3): multi-dimension

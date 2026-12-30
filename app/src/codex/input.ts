@@ -15,6 +15,13 @@ import {
   orreryWheel,
   orreryReset,
 } from "./orrery";
+import {
+  crosswordPointerDown,
+  crosswordPointerLeave,
+  crosswordPointerMove,
+  crosswordPointerUp,
+  crosswordWheel,
+} from "./crossword";
 
 const tip = (): HTMLElement => document.getElementById("tip")!;
 const pointers = new Map<number, { x: number; y: number }>(); // active pointers, for pinch detection
@@ -96,6 +103,11 @@ export function bindInput(): void {
       orreryPointerDown(e);
       return;
     }
+    if (V.page === "crossword") {
+      canvas.setPointerCapture(e.pointerId);
+      crosswordPointerDown(e);
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -114,6 +126,10 @@ export function bindInput(): void {
   canvas.addEventListener("pointermove", (e) => {
     if (V.page === "orrery") {
       orreryPointerMove(e, W, H);
+      return;
+    }
+    if (V.page === "crossword") {
+      crosswordPointerMove(e, W, H);
       return;
     }
     if (!pointers.has(e.pointerId)) {
@@ -162,6 +178,10 @@ export function bindInput(): void {
       orreryPointerUp(e, W, H);
       return;
     }
+    if (V.page === "crossword") {
+      crosswordPointerUp(e, W, H);
+      return;
+    }
     const had = pointers.has(e.pointerId);
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchDist = 0;
@@ -198,6 +218,7 @@ export function bindInput(): void {
   }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", crosswordPointerLeave);
 
   // In the orrery, double-click reframes the sphere (the 3D-app convention) —
   // the way back when you've orbited or dollied out of view.
@@ -212,6 +233,11 @@ export function bindInput(): void {
       if (V.page === "orrery") {
         e.preventDefault();
         orreryWheel(e);
+        return;
+      }
+      if (V.page === "crossword") {
+        e.preventDefault();
+        crosswordWheel(e, W, H);
         return;
       }
       e.preventDefault();

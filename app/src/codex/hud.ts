@@ -7,6 +7,9 @@ import { S, saveSettings, CADENCES, COMPLEXITIES, type DictName } from "./settin
 import { M, clearAll, seedWord, expand, inscribe, record, setStatus, saveSoon, type Found } from "./model";
 import { findPath, findDeepPath, DICT_LABELS } from "./engineAdapter";
 import { harmonize, speak } from "./sound";
+import { crosswordClear, crosswordGo, crosswordSavePng, crosswordSyncHud } from "./crossword";
+import { H, W } from "./render";
+import { onPageChange, V, type PageMode } from "./view";
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -32,6 +35,10 @@ function go(): void {
   const a = ($("word") as HTMLInputElement).value.trim().toLowerCase();
   const b = ($("toword") as HTMLInputElement).value.trim().toLowerCase();
   if (!a) return;
+  if (V.page === "crossword") {
+    crosswordGo(a, b);
+    return;
+  }
   if (!b) {
     seedWord(a);
     expand(a, false);
@@ -149,19 +156,39 @@ function renderCadencePanel(): void {
   );
 }
 
+const HINTS: Record<PageMode, string> = {
+  codex: "green ink = unopened doors · ochre = the codex's own hand · drag wanders · scroll zooms",
+  orrery: "drag orbits the active word · ⌥drag pans · scroll dollies · green = unopened",
+  crossword: "green = unexplored, click to grow · red = grew on its own · drag pans · scroll zooms",
+};
+
+/** Re-dress the shared controls for the page now showing. */
+function dressForPage(): void {
+  const crossword = V.page === "crossword";
+  const go = $("go") as HTMLButtonElement;
+  go.textContent = "Inscribe";
+  go.disabled = false;
+  ($("toword") as HTMLInputElement).placeholder = crossword
+    ? "…cross to (optional)"
+    : "…the way to (optional)";
+  $("tip").style.display = "none";
+  crosswordSyncHud();
+  renderLegend();
+}
+
 // legend — each dimension is a clickable toggle, struck through when off
 function renderLegend(): void {
   const parts = RELS.map((k) => {
     const m = REL_META[k],
       on = S.relationsOn.has(k);
-    const mark = S.glyphsOn
+    const mark = S.glyphsOn && V.page !== "crossword"
       ? `<span class="lmark" style="color:${m.color};opacity:${on ? 0.9 : 0.3}">${m.glyph}</span>`
       : `<span class="lmark ldot" style="background:${m.color};opacity:${on ? 0.7 : 0.2}"></span>`;
     return `<button type="button" class="legendItem" data-rel="${k}" title="${m.name}: ${escAttr(m.explanation)}"><span style="opacity:${on ? 1 : 0.55}">${mark} <span style="text-decoration:${on ? "none" : "line-through"}">${m.name}</span></span></button>`;
   }).join("");
   $("legend").innerHTML =
     parts +
-    "<span class=\"hint\">green ink = unopened doors · ochre = the codex's own hand · drag wanders · scroll zooms</span>";
+    `<span class="hint">${HINTS[V.page]}</span>`;
   document.querySelectorAll<HTMLElement>(".legendItem").forEach((btn) =>
     btn.addEventListener("click", () => toggleRelation(btn.dataset.rel as Relation)),
   );
@@ -188,7 +215,12 @@ export function initHud(): void {
   $("toword").addEventListener("keydown", (e) => {
     if ((e as KeyboardEvent).key === "Enter") go();
   });
-  $("clear").addEventListener("click", clearAll);
+  $("clear").addEventListener("click", () => {
+    if (V.page === "crossword") crosswordClear();
+    else clearAll();
+  });
+  $("toword").addEventListener("input", crosswordSyncHud);
+  onPageChange(dressForPage);
 
   const deep = $("deepway");
   deep.addEventListener("click", () => {
@@ -222,6 +254,10 @@ export function initHud(): void {
   });
 
   $("save").addEventListener("click", () => {
+    if (V.page === "crossword") {
+      crosswordSavePng(W, H);
+      return;
+    }
     const a = document.createElement("a");
     a.download = `codex-${M.current ?? "page"}.png`;
     a.href = (document.getElementById("page") as HTMLCanvasElement).toDataURL("image/png");
@@ -229,11 +265,11 @@ export function initHud(): void {
   });
 
   // On phones the log is a bottom sheet; start hidden, toggle with ☰ log.
-  const codexlog = $("codexlog");
+  const logs = [$("codexlog"), $("weavelog")];
   const onPhone = matchMedia("(max-width: 720px)").matches;
-  if (onPhone) codexlog.classList.add("hidden");
+  if (onPhone) logs.forEach((l) => l.classList.add("hidden"));
   $("logtoggle").addEventListener("click", () => {
-    codexlog.classList.toggle("hidden");
+    $(V.page === "crossword" ? "weavelog" : "codexlog").classList.toggle("hidden");
   });
 
   // Folded controls on phones: start folded so the codex owns the screen.
